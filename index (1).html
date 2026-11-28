@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important}html{color-scheme:light}body{margin:0}img{max-width:100%}</style>
+<title>أي خادم أنت؟</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Reem+Kufi:wght@500;700&display=swap">
+<style>
+  /* Layout: single centered column, one screen at a time (intro / question / result).
+     Four stained-glass tones mark the four servant types; everything else stays quiet. */
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --fg: #14202e;
+    --muted: #566476;
+    --line: #d9e0e8;
+    --accent: #27467a;
+    --on-accent: #ffffff;
+    --lead: #b8402f;
+    --spark: #a66a00;
+    --care: #2a7d52;
+    --think: #2a63ad;
+    --font-body: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, system-ui, sans-serif;
+    --font-display: 'Reem Kufi', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d131b;
+      --surface: #161f2b;
+      --fg: #e9eef4;
+      --muted: #9eacbd;
+      --line: #283446;
+      --accent: #86a8e0;
+      --on-accent: #0d131b;
+      --lead: #e5786a;
+      --spark: #e3a93f;
+      --care: #5fbf8b;
+      --think: #6fa3e6;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d131b;
+    --surface: #161f2b;
+    --fg: #e9eef4;
+    --muted: #9eacbd;
+    --line: #283446;
+    --accent: #86a8e0;
+    --on-accent: #0d131b;
+    --lead: #e5786a;
+    --spark: #e3a93f;
+    --care: #5fbf8b;
+    --think: #6fa3e6;
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.75;
+    padding-block: 28px 56px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 640px; margin-inline: auto; min-width: 0; }
+  h1, h2, h3, .display { font-family: var(--font-display); font-weight: 700; margin: 0; text-wrap: balance; line-height: 1.4; }
+  p { margin: 0; }
+  ul { margin: 0; padding: 0; list-style: none; }
+
+  .t-lead { --c: var(--lead); }
+  .t-spark { --c: var(--spark); }
+  .t-care { --c: var(--care); }
+  .t-think { --c: var(--think); }
+
+  .eyebrow { color: var(--muted); font-size: 0.9rem; font-weight: 500; }
+  .lead-in { color: var(--muted); max-width: 52ch; }
+
+  .btn {
+    appearance: none; border: 0; cursor: pointer;
+    font: inherit; font-weight: 600;
+    background: var(--accent); color: var(--on-accent);
+    min-height: 48px; padding: 10px 26px; border-radius: 10px;
+  }
+  .btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .btn:focus-visible, .opt:focus-visible, input:focus-visible, h2:focus-visible {
+    outline: 3px solid var(--accent); outline-offset: 2px;
+  }
+
+  /* intro */
+  .intro { display: flex; flex-direction: column; gap: 24px; }
+  .intro h1 { font-size: clamp(2rem, 7vw, 2.8rem); }
+  .types-list { border-top: 1px solid var(--line); }
+  .types-list li { display: flex; gap: 14px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--c); translate: 0 1px; }
+  .types-list b { font-weight: 600; }
+  .types-list span.d { color: var(--muted); display: block; font-size: 0.95rem; }
+
+  /* question */
+  .progress { display: flex; flex-direction: column; gap: 8px; margin-bottom: 28px; }
+  .progress-row { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.9rem; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .25s ease; }
+  .qtext { font-size: clamp(1.25rem, 4.6vw, 1.6rem); margin-bottom: 22px; outline: none; }
+  .opts { display: flex; flex-direction: column; gap: 10px; }
+  .opt {
+    appearance: none; font: inherit; color: var(--fg); text-align: start; cursor: pointer;
+    display: flex; gap: 14px; align-items: flex-start;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px; min-height: 56px; width: 100%;
+    transition: border-color .15s ease, background-color .15s ease;
+  }
+  .opt:hover { border-color: var(--accent); }
+  .opt .mk {
+    flex: none; width: 30px; height: 30px; border-radius: 50%;
+    border: 1px solid var(--line); display: grid; place-items: center;
+    font-size: 0.9rem; color: var(--muted); font-weight: 600;
+  }
+  .opt .tx { min-width: 0; padding-top: 2px; }
+  .opt[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+  .opt[aria-pressed="true"] .mk { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .nav { display: flex; justify-content: space-between; margin-top: 22px; }
+
+  /* result */
+  .result { display: flex; flex-direction: column; gap: 28px; }
+  .result .name { font-size: clamp(2.2rem, 9vw, 3.2rem); color: var(--c); }
+  .result .tag { font-size: 1.1rem; margin-top: 6px; }
+  .pill { display: inline-block; font-size: 0.85rem; font-weight: 600; color: var(--c); border: 1px solid var(--c); border-radius: 99px; padding: 0 12px; margin-top: 12px; }
+  .scores { display: flex; flex-direction: column; gap: 12px; }
+  .srow { display: grid; grid-template-columns: 8.5rem 1fr 3rem; gap: 12px; align-items: center; font-size: 0.95rem; }
+  .srow .track { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+  .srow .track i { display: block; height: 100%; background: var(--c); border-radius: 5px; }
+  .srow .pc { text-align: end; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .srow.top .nm { font-weight: 600; }
+  .sec h3 { font-size: 1.15rem; margin-bottom: 8px; }
+  .sec li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .sec li:last-child { border-bottom: 0; }
+  .note { color: var(--muted); font-size: 0.9rem; }
+  .second { color: var(--muted); }
+  .second b { color: var(--fg); font-weight: 600; }
+
+  /* QR */
+  .qr-card { border-top: 1px solid var(--line); padding-top: 24px; display: flex; flex-direction: column; gap: 14px; }
+  .qr-card h3 { font-size: 1.15rem; }
+  .qr-box { width: 200px; max-width: 100%; aspect-ratio: 1; background: #fff; padding: 8px; border-radius: 10px; border: 1px solid var(--line); }
+  .qr-box svg { display: block; width: 100%; height: 100%; }
+  .qr-empty { color: var(--muted); font-size: 0.9rem; display: grid; place-items: center; text-align: center; height: 100%; color: #566476; }
+  .url-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .url-row input {
+    flex: 1 1 220px; min-width: 0; font: inherit; font-size: 16px; direction: ltr; text-align: left;
+    background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 48px;
+  }
+  .url-row label { flex-basis: 100%; font-size: 0.9rem; color: var(--muted); }
+
+  @media (max-width: 420px) {
+    .srow { grid-template-columns: 6.6rem 1fr 2.8rem; gap: 8px; font-size: 0.9rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bar > i, .opt { transition: none; }
+  }
+</style>
+
+<div class="wrap" dir="rtl" lang="ar">
+
+  <section id="s-intro" class="intro">
+    <p class="eyebrow">استبيان للخدام</p>
+    <h1>أي خادم أنت؟</h1>
+    <p class="lead-in">١٥ موقف من الخدمة. اختار التصرف الأقرب لك فعلًا، مش اللي المفروض تعمله. مفيش إجابة صح أو غلط، وفي الآخر هتعرف أنهي نوع من الأربعة أقرب لشخصيتك.</p>
+    <div>
+      <button class="btn" id="start" type="button">ابدأ الاستبيان</button>
+    </div>
+    <ul class="types-list" id="types-preview" aria-label="الأنواع الأربعة"></ul>
+    <div id="qr-slot-intro"></div>
+  </section>
+
+  <section id="s-quiz" hidden>
+    <div class="progress">
+      <div class="progress-row"><span id="counter"></span><span id="pct"></span></div>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="15" id="bar"><i id="bar-fill"></i></div>
+    </div>
+    <h2 class="qtext" id="qtext" tabindex="-1"></h2>
+    <div class="opts" id="opts"></div>
+    <div class="nav">
+      <button class="btn ghost" id="prev" type="button">السابق</button>
+      <span></span>
+    </div>
+  </section>
+
+  <section id="s-result" class="result" hidden>
+    <div id="r-head"></div>
+    <div class="scores" id="r-scores" aria-label="توزيع النقاط"></div>
+    <div id="r-near" class="second"></div>
+    <div class="sec"><h3>نقاط قوتك في الخدمة</h3><ul id="r-strengths"></ul></div>
+    <div class="sec"><h3>حاجة تشتغل عليها</h3><p id="r-grow"></p></div>
+    <div class="sec"><h3>خدمات تناسبك</h3><ul id="r-fit"></ul></div>
+    <p class="note">ده تقييم ذاتي مبسّط مبني على تصرفك في المواقف، ومش حكم نهائي عليك. أغلب الناس فيهم مزيج من أكتر من نوع، وكل نوع ربنا محتاجه في الخدمة.</p>
+    <div><button class="btn ghost" id="restart" type="button">أعد الاستبيان</button></div>
+    <div id="qr-slot-result"></div>
+  </section>
+
+  <div class="qr-card" id="qr-card">
+    <h3>شارك الاستبيان</h3>
+    <p class="lead-in">امسح الكود بكاميرا الموبايل عشان يفتح الاستبيان.</p>
+    <div class="qr-box" id="qr-box"></div>
+    <div class="url-row">
+      <label for="qr-url">رابط الاستبيان</label>
+      <input id="qr-url" type="url" inputmode="url" placeholder="الصق رابط الصفحة هنا">
+      <button class="btn ghost" id="copy" type="button">نسخ الرابط</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+(function () {
+  // Order of options in every question: lead, spark, care, think
+  var TYPES = [
+    { k: 'lead', name: 'القائد الحازم', code: 'D', tag: 'بتشوف الهدف وبتحرّك الفريق ناحيته.',
+      desc: 'هدفه واضح ويقرر بسرعة',
+      strengths: ['بتاخد القرار في وقته ومش بتتردد وقت الأزمات.', 'بتحوّل الفكرة لخطوات وبتتابعها لحد ما تتنفذ.', 'بتشجع اللي حواليك ياخدوا مسؤولية.'],
+      grow: 'اسمع آراء الفريق قبل ما تحسم، وافتكر إن اللي أبطأ منك مش متأخر، هو بس ماشي بإيقاعه.',
+      fit: ['قيادة فريق الخدام', 'تنظيم المؤتمرات والرحلات', 'إطلاق خدمات ومشروعات جديدة', 'أمانة الخدمة'] },
+    { k: 'spark', name: 'الملهِم المتحمس', code: 'I', tag: 'بتدّي الخدمة روح وبتجذب الناس ليها.',
+      desc: 'مبهج، اجتماعي ومقنع',
+      strengths: ['بتكسر الجليد مع المخدومين والوجوه الجديدة.', 'بتقود الترانيم والأنشطة بحماس بيتعدّي للكل.', 'بتطلع أفكار جديدة وبتحمّس الفريق عليها.'],
+      grow: 'ركّز على المتابعة وإنهاء التفاصيل، والتزم بالمواعيد عشان الحماس يتحوّل لنتيجة تستمر.',
+      fit: ['خدمة الترحيب والتعارف', 'الأنشطة والترفيه', 'قيادة التسبيح والترانيم', 'التواصل والإعلام'] },
+    { k: 'care', name: 'الداعم الهادئ', code: 'S', tag: 'بتكون السند اللي الكل بيرتاح له.',
+      desc: 'صبور ووفي وثابت',
+      strengths: ['مستمع كويس وبتحس باللي حواليك قبل ما يتكلموا.', 'صبور وبتكمّل مع المخدوم سنين من غير ملل.', 'بتحافظ على المحبة والسلام جوه الفريق.'],
+      grow: 'قول رأيك بوضوح وخد المبادرة بدل ما تستنى حد يطلب منك، رأيك مهم للخدمة.',
+      fit: ['الافتقاد والمتابعة', 'الإرشاد والمرافقة الفردية', 'خدمة الأطفال والصغار', 'خدمة المرضى والمحتاجين'] },
+    { k: 'think', name: 'المحلل المتأمل', code: 'C', tag: 'بتقدّم خدمة متقنة وعميقة.',
+      desc: 'دقيق وعميق وبيحب الإتقان',
+      strengths: ['بتحضّر كويس والدرس عندك مبني على أساس سليم.', 'بتلاحظ التفاصيل والأخطاء قبل ما تكبر.', 'بتحط نظام يخلي الخدمة تستمر بعدك.'],
+      grow: 'ما تستناش الكمال عشان تبدأ، وخلي عندك مرونة لما الخطة تتغيّر، الخدمة أحيانًا بتتعمل وهي ناقصة وربنا بيكمّلها.',
+      fit: ['التدريس والدراسة الكتابية', 'إعداد المناهج والتحضير', 'الحسابات والتنظيم الإداري', 'مراجعة جودة المحتوى'] }
+  ];
+
+  var Q = [
+    { q: 'اتكلّفت تنظّم يوم ترفيهي للمخدومين وفاضل أسبوعين. أول حاجة هتعملها؟',
+      o: ['أحدد الهدف وأوزّع المهام فورًا', 'أعمل جروب وأحمّس الخدام ونفكر في أفكار جديدة', 'أسأل كل خادم يحب يشارك في إيه', 'أعمل جدول بالمواعيد والميزانية والمستلزمات'] },
+    { q: 'الخدام مختلفين على موعد اجتماع الأسبوع. أنت:',
+      o: ['أحسم وأقترح موعد وأعدّي', 'أخفف الجو بنكتة وأقترح حل وسط', 'أسمع الكل وأرضّي الطرفين', 'أعمل جدول بالمواعيد المتاحة وأختار الأنسب'] },
+    { q: 'مخدوم قال لك إنه مش عايز يحضر الاجتماع تاني. هتعمل إيه؟',
+      o: ['أواجهه بالسبب وأساعده يحله بخطوات', 'أطلع معاه وأرجّع له حماسه', 'أسمعه وقت طويل وأطمّنه إني جنبه', 'أسأله أسئلة عشان أفهم السبب الحقيقي'] },
+    { q: 'جه خادم جديد أول يوم له في الخدمة. هتعمل إيه معاه؟',
+      o: ['أديه مسؤولية صغيرة من أول يوم', 'أعرّفه على الكل وأخليه يحس إنه وسطنا', 'أقعد جنبه وأجاوب على أسئلته', 'أشرح له نظام الخدمة بالتفصيل'] },
+    { q: 'قبل الاجتماع بنص ساعة، الداتا شو مش شغال. هتتصرف إزاي؟',
+      o: ['أغيّر الخطة بسرعة وأتصرف', 'أحوّلها لترانيم وألعاب', 'أهدّي الأولاد وأطمّنهم', 'أدوّر على سبب العطل وأصلحه صح'] },
+    { q: 'خادم قصّر في مهمته وأثّر على الخدمة. هتتصرف إزاي؟',
+      o: ['أكلمه بصراحة وأحدد المطلوب منه', 'أكلمه بروح مرحة وأشجعه', 'أتفهم ظروفه وأسامحه', 'أراجع اللي حصل وأحط نظام يمنع التكرار'] },
+    { q: 'في اجتماع الخدام، دورك في النقاش غالبًا:',
+      o: ['أوجّه النقاش للقرار', 'أطرح أفكار وأحمّس الباقي', 'أطلب من الهادئين يتكلموا', 'أسأل وأدقق في التفاصيل'] },
+    { q: 'في رحلة الكنيسة الأوتوبيس اتأخر والأولاد زهقوا. هتعمل إيه؟',
+      o: ['آخد قرار وأغيّر البرنامج', 'أبدأ ترانيم وألعاب', 'أروح لكل مجموعة وأطمّنهم', 'أراجع الجدول وأعيد ترتيب الباقي'] },
+    { q: 'وأنت بتحضّر درس، أنت:',
+      o: ['أركّز على الهدف وأختصر', 'أضيف قصص وأنشطة تشدّ الانتباه', 'أفكر في احتياجات كل مخدوم', 'أدرس الموضوع بعمق وأجمع مراجع'] },
+    { q: 'زميل انتقد خدمتك قدام باقي الخدام. هترد إزاي؟',
+      o: ['أرد بحزم وأوضّح موقفي', 'أرد بروح مرحة وأخفف الجو', 'أسكت وأحافظ على المحبة بيننا', 'أراجع النقد وأشوف فيه حق إيه'] },
+    { q: 'اتعرض عليك مشروع جديد للخدمة وفيه مخاطرة. هتعمل إيه؟',
+      o: ['أبدأ فورًا', 'أحمّس الجميع وأبدأ بحماس', 'أستنى لما الكل يوافق ويرتاح', 'أدرس المخاطر والتكلفة الأول'] },
+    { q: 'مخدوم قال لك "شكرًا" بعد الاجتماع. أكتر حاجة بتفرحك:',
+      o: ['إن الاجتماع حقق هدفه', 'إن الجو كان حلو', 'إني كنت جنبه وقت ما احتاج', 'إن كل حاجة كانت متقنة'] },
+    { q: 'مخدوم اتصل بيك في وقت متأخر وهو محتاج. هتعمل إيه؟',
+      o: ['أوجّهه لحل عملي', 'أرفع معنوياته بكلمات مشجعة', 'أسمعه بصبر كل الوقت', 'أسأله عن التفاصيل وأرتب له الحل'] },
+    { q: 'مطلوب منك تقرير آخر السنة عن خدمتك. هتكتب إزاي؟',
+      o: ['أركّز على النتائج والأرقام', 'أحكي مواقف وقصص حلوة', 'أكتب عن الناس وتأثير الخدمة فيهم', 'أجهّز تقرير مفصّل بالإحصائيات'] },
+    { q: 'لو زميلك في الخدمة وصفك، هيقول إنك:',
+      o: ['قيادي وحاسم', 'مبهج ومليان حيوية', 'حنين وصبور', 'دقيق ومتقن'] }
+  ];
+
+  var LETTERS = ['أ', 'ب', 'ج', 'د'];
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { i: 0, answers: [], order: [] };
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function show(id) {
+    ['s-intro', 's-quiz', 's-result'].forEach(function (s) { $(s).hidden = (s !== id); });
+    var slot = id === 's-result' ? $('qr-slot-result') : $('qr-slot-intro');
+    if (id !== 's-quiz') { slot.appendChild($('qr-card')); $('qr-card').hidden = false; }
+    else { $('qr-card').hidden = true; }
+    window.scrollTo(0, 0);
+  }
+
+  // intro list
+  (function () {
+    var ul = $('types-preview');
+    TYPES.forEach(function (t) {
+      var li = el('li', 't-' + t.k);
+      li.appendChild(el('span', 'dot'));
+      var box = el('div');
+      box.appendChild(el('b', null, t.name));
+      box.appendChild(el('span', 'd', t.desc));
+      li.appendChild(box);
+      ul.appendChild(li);
+    });
+  })();
+
+  function start() {
+    state.i = 0;
+    state.answers = [];
+    state.order = Q.map(function () { return shuffle([0, 1, 2, 3]); });
+    show('s-quiz');
+    renderQ();
+  }
+
+  function renderQ() {
+    var i = state.i, q = Q[i];
+    $('counter').textContent = 'موقف ' + (i + 1) + ' من ' + Q.length;
+    $('pct').textContent = Math.round((i / Q.length) * 100) + '%';
+    $('bar-fill').style.width = (i / Q.length * 100) + '%';
+    $('bar').setAttribute('aria-valuenow', String(i));
+    $('qtext').textContent = q.q;
+    var box = $('opts');
+    box.textContent = '';
+    state.order[i].forEach(function (typeIdx, pos) {
+      var b = el('button', 'opt');
+      b.type = 'button';
+      b.setAttribute('aria-pressed', state.answers[i] === typeIdx ? 'true' : 'false');
+      b.appendChild(el('span', 'mk', LETTERS[pos]));
+      b.appendChild(el('span', 'tx', q.o[typeIdx]));
+      b.addEventListener('click', function () { choose(typeIdx); });
+      box.appendChild(b);
+    });
+    $('prev').disabled = (i === 0);
+    window.scrollTo(0, 0);
+    $('qtext').focus({ preventScroll: true });
+  }
+
+  var advancing = false;
+  function choose(typeIdx) {
+    if (advancing) return;
+    advancing = true;
+    state.answers[state.i] = typeIdx;
+    var btns = $('opts').children;
+    var order = state.order[state.i];
+    for (var n = 0; n < btns.length; n++) btns[n].setAttribute('aria-pressed', order[n] === typeIdx ? 'true' : 'false');
+    setTimeout(function () {
+      advancing = false;
+      if (state.i < Q.length - 1) { state.i++; renderQ(); }
+      else { showResult(); }
+    }, 260);
+  }
+
+  function showResult() {
+    var scores = [0, 0, 0, 0];
+    state.answers.forEach(function (a) { scores[a]++; });
+    var ranked = scores.map(function (s, i) { return { i: i, s: s }; })
+      .sort(function (a, b) { return b.s - a.s || a.i - b.i; });
+    var top = TYPES[ranked[0].i], second = ranked[1];
+
+    var head = $('r-head');
+    head.textContent = '';
+    head.className = 't-' + top.k;
+    head.appendChild(el('p', 'eyebrow', 'نتيجتك'));
+    head.appendChild(el('h1', 'name', top.name));
+    head.appendChild(el('p', 'tag', top.tag));
+    head.appendChild(el('span', 'pill', 'نمط ' + top.code + ' · ' + ranked[0].s + ' من ' + Q.length + ' موقف'));
+
+    var sc = $('r-scores');
+    sc.textContent = '';
+    ranked.forEach(function (r, idx) {
+      var t = TYPES[r.i];
+      var row = el('div', 'srow t-' + t.k + (idx === 0 ? ' top' : ''));
+      row.appendChild(el('span', 'nm', t.name));
+      var track = el('div', 'track');
+      var fill = el('i');
+      fill.style.width = Math.round(r.s / Q.length * 100) + '%';
+      track.appendChild(fill);
+      row.appendChild(track);
+      row.appendChild(el('span', 'pc', Math.round(r.s / Q.length * 100) + '%'));
+      sc.appendChild(row);
+    });
+
+    var near = $('r-near');
+    near.textContent = '';
+    if (second.s > 0) {
+      var sT = TYPES[second.i];
+      var p = el('p');
+      if (ranked[0].s - second.s <= 1) {
+        p.appendChild(document.createTextNode('نتيجتك متقاربة مع '));
+        p.appendChild(el('b', null, sT.name));
+        p.appendChild(document.createTextNode('، يعني عندك مزيج حقيقي من النوعين.'));
+      } else {
+        p.appendChild(document.createTextNode('النوع التاني الأقرب ليك: '));
+        p.appendChild(el('b', null, sT.name));
+        p.appendChild(document.createTextNode('.'));
+      }
+      near.appendChild(p);
+    }
+
+    var st = $('r-strengths'); st.textContent = '';
+    top.strengths.forEach(function (s) { st.appendChild(el('li', null, s)); });
+    $('r-grow').textContent = top.grow;
+    var fit = $('r-fit'); fit.textContent = '';
+    top.fit.forEach(function (s) { fit.appendChild(el('li', null, s)); });
+
+    show('s-result');
+  }
+
+  $('start').addEventListener('click', start);
+  $('restart').addEventListener('click', start);
+  $('prev').addEventListener('click', function () {
+    if (state.i > 0) { state.i--; renderQ(); }
+  });
+
+  // QR code
+  function qrSvg(text) {
+    var qr = qrcode(0, 'M');
+    qr.addData(text);
+    qr.make();
+    var n = qr.getModuleCount(), m = 2, d = '';
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        if (qr.isDark(r, c)) d += 'M' + (c + m) + ' ' + (r + m) + 'h1v1h-1z';
+      }
+    }
+    var size = n + 2 * m;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + ' ' + size + '" shape-rendering="crispEdges" role="img" aria-label="QR code للاستبيان"><rect width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+  }
+  function drawQR() {
+    var url = $('qr-url').value.trim();
+    var box = $('qr-box');
+    if (!/^https?:\/\//i.test(url) || typeof qrcode !== 'function') {
+      box.textContent = '';
+      box.appendChild(el('div', 'qr-empty', 'الصق رابط الصفحة تحت عشان يظهر الكود'));
+      return;
+    }
+    try { box.innerHTML = qrSvg(url); }
+    catch (e) {
+      box.textContent = '';
+      box.appendChild(el('div', 'qr-empty', 'الرابط طويل جدًا لعمل كود'));
+    }
+  }
+  (function () {
+    var href = '';
+    try { href = String(location.href).split('#')[0]; } catch (e) {}
+    if (/^https?:\/\//i.test(href)) $('qr-url').value = href;
+    $('qr-url').addEventListener('input', drawQR);
+    $('copy').addEventListener('click', function () {
+      var inp = $('qr-url'), btn = $('copy');
+      function done(msg) { btn.textContent = msg; setTimeout(function () { btn.textContent = 'نسخ الرابط'; }, 1600); }
+      try {
+        navigator.clipboard.writeText(inp.value).then(function () { done('تم النسخ'); }, function () { inp.select(); done('اتحدد الرابط'); });
+      } catch (e) { inp.select(); done('اتحدد الرابط'); }
+    });
+    $('qr-slot-intro').appendChild($('qr-card'));
+    drawQR();
+  })();
+})();
+</script>
+</html>
